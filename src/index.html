@@ -1560,7 +1560,47 @@ function updatePowerUI(){
 /* ================= main loop ================= */
 let last = performance.now(), acc = 0, settleT = 0, lastHUD = 0;
 function frame(now){
-  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const dt = Math.min(0.05, Math.max(0, (now-last)/1000)); last = now;
+  step(dt, now);
+  if(game.started) updatePowerUI();
+  if(now-lastHUD > 400 && game.started){ lastHUD = now; if(game.state==='aim' || game.state==='ai') renderHUD(); }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+/* Background play: browsers stop requestAnimationFrame in a hidden tab, so the
+   game would freeze mid-shot or mid-CPU-turn. While hidden, a worker clock keeps
+   the simulation (CPU turns, rolling balls, rules) running without drawing. */
+function backgroundTick(){
+  if(!document.hidden) return;
+  const now = performance.now();
+  let remaining = Math.min(5, Math.max(0, (now-last)/1000)); last = now;
+  while(remaining > 0){ const dt = Math.min(0.05, remaining); remaining -= dt; step(dt, now); }
+}
+(function startBackgroundClock(){
+  let worker = null;
+  try{
+    const src = 'let id=null;onmessage=e=>{clearInterval(id);id=null;if(e.data==="start")id=setInterval(()=>postMessage(0),50);};';
+    worker = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
+    worker.onmessage = backgroundTick;
+  }catch(e){ worker = null; }
+  let fallback = null;
+  const sync = () => {
+    if(document.hidden){
+      last = performance.now();
+      if(worker) worker.postMessage('start'); else if(!fallback) fallback = setInterval(backgroundTick, 50);
+    } else {
+      if(worker) worker.postMessage('stop');
+      if(fallback){ clearInterval(fallback); fallback = null; }
+      last = performance.now();
+      renderHUD();
+    }
+  };
+  document.addEventListener('visibilitychange', sync);
+  if(document.hidden) sync();
+})();
+
+function step(dt, now){
   Snd.budget = 8;
   if(!game.paused && game.started){
     updateHeldAim(dt);
@@ -1580,10 +1620,6 @@ function frame(now){
   updateBallMeshes(dt);
   updateCue(dt);
   updateGuide();
-  if(game.started) updatePowerUI();
-  if(now-lastHUD > 400 && game.started){ lastHUD = now; if(game.state==='aim' || game.state==='ai') renderHUD(); }
-  renderer.render(scene, camera);
-  requestAnimationFrame(frame);
 }
 
 function resize(){
