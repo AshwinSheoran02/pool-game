@@ -26,6 +26,7 @@ Play it at **https://ashwin.top/pool-game/**
 | Ball in hand | Drag the white ball | |
 | Menu | Menu button | Esc |
 | Sound | Speaker button | M |
+| Fast forward CPU turn | Hold the fast forward button | Hold F |
 
 ## Run locally
 

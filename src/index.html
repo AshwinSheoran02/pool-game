@@ -59,9 +59,9 @@ button{font:inherit;color:inherit}
 
 #status{position:absolute;top:calc(86px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-family:var(--cond);font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg);background:var(--panel);border:1px solid var(--line);padding:6px 14px;border-radius:999px;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 #status:empty{display:none}
-#banner{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%) scale(.96);font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,52px);letter-spacing:.02em;text-transform:uppercase;text-align:center;line-height:1;opacity:0;transition:opacity .25s,transform .25s;text-shadow:0 2px 18px rgba(0,0,0,.65);max-width:calc(100vw - 40px)}
-#banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-#banner small{display:block;font-family:var(--cond);font-weight:600;font-size:clamp(14px,2vw,19px);letter-spacing:.08em;margin-top:8px;color:var(--fg)}
+#banner{position:absolute;top:calc(130px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-6px);font-family:var(--display);font-weight:800;font-size:clamp(20px,2.6vw,30px);pointer-events:none;letter-spacing:.02em;text-transform:uppercase;text-align:center;line-height:1;opacity:0;transition:opacity .25s,transform .25s;text-shadow:0 2px 18px rgba(0,0,0,.65);max-width:calc(100vw - 40px)}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#banner small{display:block;font-family:var(--cond);font-weight:600;font-size:clamp(12px,1.5vw,15px);letter-spacing:.08em;margin-top:4px;color:var(--fg)}
 #banner.foul{color:var(--foul)}
 #banner.good{color:var(--brass)}
 
@@ -126,6 +126,7 @@ details.howto ul{margin:10px 0 0;padding-left:18px;display:grid;gap:5px;font-siz
   .vs{display:none}
   .iconbtn{width:38px;height:38px}
   #status{top:calc(74px + env(safe-area-inset-top,0px));font-size:13px}
+  #banner{top:calc(112px + env(safe-area-inset-top,0px))}
   #powerTrack{height:min(34vh,240px);width:42px}
   #spinPad{width:78px;height:78px}
   #fineStrip{height:120px;width:36px}
@@ -133,7 +134,14 @@ details.howto ul{margin:10px 0 0;padding-left:18px;display:grid;gap:5px;font-siz
   .overlay{align-items:flex-start;background:rgba(7,9,12,.8)}
   .menu-card{margin:auto}
 }
-@media (hover:none){ #keysHint{display:none} }
+#ffBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-family:var(--cond);font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;touch-action:none;-webkit-touch-callout:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#ffBtn svg{width:18px;height:18px;fill:currentColor}
+#ffBtn kbd{font-family:var(--cond);font-size:13px;padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+#ffBtn.on{background:var(--brass);color:#1b1307;border-color:var(--brass)}
+#ffBtn.on kbd{border-color:rgba(27,19,7,.4)}
+#ffBtn:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+@media (max-width:1100px){ #keysHint{display:none} }
+@media (hover:none){ #keysHint{display:none} #ffBtn{bottom:calc(16px + env(safe-area-inset-bottom,0px))} #ffBtn kbd{display:none} }
 @media (prefers-reduced-motion:reduce){ #banner,.mb,.pcard{transition:none} }
 </style>
 </head>
@@ -176,6 +184,7 @@ details.howto ul{margin:10px 0 0;padding-left:18px;display:grid;gap:5px;font-siz
       </div>
     </div>
 
+    <button id="ffBtn" class="pe" hidden aria-label="Hold to fast forward the computer's turn"><svg viewBox="0 0 24 24"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg><span id="ffLbl">Hold to fast forward</span><kbd>F</kbd></button>
     <div id="keysHint"><b>Drag</b> aim · <b>Click</b> a ball to aim at it · <b>←/→</b> aim, hold to sweep (Shift = finer) · <b>Space</b> hold and release to shoot · <b>WASD</b> spin · <b>C</b> camera</div>
   </div>
 
@@ -216,6 +225,7 @@ details.howto ul{margin:10px 0 0;padding-left:18px;display:grid;gap:5px;font-siz
           <li>Tap the cue ball face to add spin: top for follow, bottom for draw, sides for english.</li>
           <li>Ball in hand: drag the white ball to any clear spot before shooting.</li>
           <li>Pot your group (solids or stripes), then the 8. Potting the 8 early, or scratching on it, loses the frame.</li>
+          <li>On the computer's turn, hold F or the fast forward button to speed it up 5×.</li>
           <li>Scroll or pinch to zoom. Press C to switch between the 45° view, top view and low view.</li>
         </ul>
       </details>
@@ -964,8 +974,6 @@ function endShot(){
     if(assigned) showBanner(pl.name==='You' ? 'You are '+cap(assigned) : pl.name.split(' · ')[0]+' is '+cap(assigned), 'Keep shooting', 'good');
   } else {
     game.ballInHand = false; game.turn = opp;
-    const nm = game.players[opp].name;
-    showBanner(game.players[opp].cpu ? 'CPU to shoot' : (game.mode==='cpu' ? 'Your shot' : nm+' to shoot'), '', '');
   }
   startTurn(false);
 }
@@ -1322,6 +1330,7 @@ window.addEventListener('keydown', e => {
   shiftDown = e.shiftKey;
   if(e.key==='Escape'){ if(game.started && game.state!=='over'){ $('overlayMenu').hidden ? openMenu() : resumeGame(); } return; }
   if(!$('overlayMenu').hidden) return;
+  if(e.code==='KeyF'){ ffKey = true; e.preventDefault(); return; }
   const k = e.key.toLowerCase();
   if(k==='c'){ cycleCamera(); return; }
   if(k==='m'){ toggleMute(); return; }
@@ -1343,10 +1352,11 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => {
   shiftDown = e.shiftKey;
+  if(e.code==='KeyF') ffKey = false;
   if(e.key==='ArrowLeft' || e.key==='ArrowRight') delete heldAim[e.key];
   if(e.code==='Space' && charging){ charging = null; if(humanCanAct() && game.power > 0.015) humanShoot(); else game.power = 0; }
 });
-window.addEventListener('blur', () => { charging = null; powerDrag = false; delete heldAim.ArrowLeft; delete heldAim.ArrowRight; });
+window.addEventListener('blur', () => { ffKey = false; ffHold = false; charging = null; powerDrag = false; delete heldAim.ArrowLeft; delete heldAim.ArrowRight; });
 function updateHeldAim(dt){
   if(!humanCanAct()) return;
   for(const k of ['ArrowLeft','ArrowRight']){
@@ -1557,11 +1567,31 @@ function updatePowerUI(){
   track.setAttribute('aria-valuenow', String(Math.round(p*100)));
 }
 
+/* ================= fast forward (CPU turn) ================= */
+const FF_SPEED = 5;
+let ffKey = false, ffHold = false, ffShown = null, ffLit = null;
+const cpuBusy = () => game.started && !game.paused && cur().cpu && (game.state==='ai' || game.state==='roll');
+const ffBtn = $('ffBtn');
+ffBtn.addEventListener('pointerdown', e => { e.preventDefault(); try{ ffBtn.setPointerCapture(e.pointerId); }catch(err){} ffHold = true; });
+const ffRelease = () => { ffHold = false; };
+ffBtn.addEventListener('pointerup', ffRelease); ffBtn.addEventListener('pointercancel', ffRelease); ffBtn.addEventListener('lostpointercapture', ffRelease);
+ffBtn.addEventListener('contextmenu', e => e.preventDefault());
+ffBtn.addEventListener('keydown', e => { if(e.code==='Space' || e.code==='Enter'){ e.preventDefault(); ffHold = true; } });
+ffBtn.addEventListener('keyup', e => { if(e.code==='Space' || e.code==='Enter') ffHold = false; });
+function updateFF(on){
+  const show = cpuBusy();
+  if(show !== ffShown){ ffShown = show; ffBtn.hidden = !show; if(!show) ffHold = false; }
+  if(on !== ffLit){ ffLit = on; ffBtn.classList.toggle('on', on); $('ffLbl').textContent = on ? 'Fast forward ' + FF_SPEED + '\u00d7' : 'Hold to fast forward'; }
+}
+
 /* ================= main loop ================= */
 let last = performance.now(), acc = 0, settleT = 0, lastHUD = 0;
 function frame(now){
   const dt = Math.min(0.05, Math.max(0, (now-last)/1000)); last = now;
-  step(dt, now);
+  const ffOn = cpuBusy() && (ffKey || ffHold);
+  const reps = ffOn ? FF_SPEED : 1;
+  for(let i=0;i<reps;i++) step(dt, now);
+  updateFF(ffOn);
   if(game.started) updatePowerUI();
   if(now-lastHUD > 400 && game.started){ lastHUD = now; if(game.state==='aim' || game.state==='ai') renderHUD(); }
   renderer.render(scene, camera);
